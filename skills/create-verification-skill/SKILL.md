@@ -67,6 +67,14 @@ Write `<skills-dir>/verify-<app>/SKILL.md` with YAML frontmatter (`name: verify-
 - **Proof ladder:** local first. Name the cases that need a preview or deployed instance (third-party callbacks, platform bindings, deploy config), and, when `health` exists, that a shipped change is proven only once `control-<app> health --sha <merge-commit>` passes against production.
 - **Helpers:** anything the skill ships beyond the CLI is executable and its invocation is shown in the skill body. A helper the reader has to reverse-engineer is not a helper.
 
+### When the user-facing surface is MCP
+
+Include a connected-client check in the generated Drive instructions and feature map. For each MCP change, run the affected operation from the client the user relies on (for example ChatGPT web), or through its installed connector with the same account, transport, and authorization. Browser-specific changes such as sign-in, consent, or tool selection require the browser path itself. Let the client own its credentials. The control CLI may drive a real client; when the host owns the authenticated connection, explicitly name that client as the entry point alongside the CLI.
+
+After local checks, repeat the user's request against the changed build on an authorized preview or deployment. Check the returned data or effect, including tool-level errors inside successful HTTP responses. For writes, use an authorized disposable workspace, verify the expected approval or denial, and read the resulting state back. For a regression, reproduce the original conditions, such as a closed desktop app. Tool discovery, successful login, health checks and mocked calls alone cannot establish that the feature works.
+
+Capture the client, environment, tool, non-sensitive inputs, expected outcome and observed result. Keep credentials and personal records out of evidence. If access or a safe write fixture is unavailable, state which live behavior remains unverified. Apply this check when proving the generated skill in step 5 as well as when using it later.
+
 ## 4. Seed the feature map
 
 Create `<skills-dir>/verify-<app>/features/README.md` plus one file per user-facing feature you can identify (aim for the top 3-5 to start, from routes, commands, menus, or docs). Follow the shape in [`references/feature-map-example/`](references/feature-map-example/), with a README index and one file per feature. Each file answers, from the user's point of view: what the feature is, how to reach it, how to drive it with the harness, and what observable end state proves it works. The four H2s are `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>`, and `Gotchas`. The map is the repo's maintained verification source; a proof that drives one convenient entry point is incomplete when the map lists others. The skill tells the reader to load only the feature file for the surface it is changing, not the whole map.
