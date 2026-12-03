@@ -186,6 +186,49 @@ asc builds upload \
 
 For `.pkg` uploads, `--version` and `--build-number` are required because they are not auto-extracted like IPA metadata.
 
+Inspect the package before uploading. `pkg-info` reads it offline and reports the bundle ID, version, build number, and installer signer:
+
+```bash
+asc pkg-info --path ".asc/artifacts/MacAppExport/MacApp.pkg" --verify-signature --output json
+```
+
+Upload and distribute to TestFlight in one step:
+
+```bash
+asc publish testflight --app "APP_ID" \
+  --pkg ".asc/artifacts/MacAppExport/MacApp.pkg" \
+  --version "1.0.0" --build-number "123" \
+  --group "GROUP_NAME" --wait
+```
+
+Or let `publish testflight` archive, export, and upload locally:
+
+```bash
+asc publish testflight --app "APP_ID" \
+  --workspace "MacApp.xcworkspace" --scheme "MacApp" --version "1.0.0" \
+  --platform MAC_OS --pkg-path ".asc/artifacts/MacApp.pkg" \
+  --group "GROUP_NAME" --wait
+```
+
+Use this local path as the fallback when Xcode Cloud cannot start runs (see [xcode-cloud.md](xcode-cloud.md)). Pick a build number above the latest Xcode Cloud run number.
+
+### Export fails with "No Accounts" on a Mac without an Xcode account
+
+A Mac App Store export needs a Mac Installer Distribution certificate. On a Mac with no Apple Account signed in to Xcode, export fails with "No Accounts" or a missing "Mac Installer Distribution" certificate. Use cloud signing with an App Store Connect API key that has the Admin role:
+
+```bash
+xcodebuild -exportArchive \
+  -archivePath ".asc/artifacts/MacApp.xcarchive" \
+  -exportPath ".asc/artifacts/MacAppExport" \
+  -exportOptionsPlist "ExportOptions.plist" \
+  -allowProvisioningUpdates \
+  -authenticationKeyPath "$ASC_PRIVATE_KEY_PATH" \
+  -authenticationKeyID "$ASC_KEY_ID" \
+  -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+```
+
+Read the key from the user's secret store (for example a 1Password item by name). Never write key IDs, issuer IDs, or key contents into files, logs, or skills. If export still fails with a key of a lower role, retry with an Admin key before changing signing settings.
+
 ## Raw xcodebuild fallback
 
 Use raw `xcodebuild` only when neither `asc xcode archive --help` nor

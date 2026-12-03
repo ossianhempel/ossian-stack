@@ -5,15 +5,15 @@ Run Apple Ads work through `asc ads`. Apple Ads credentials are separate from Ap
 ## Pick the API first
 
 - Direct `asc ads <resource> ...` commands use Apple Ads Platform API v1 and an ad account ID.
-- Deprecated Campaign Management API v5 commands live under `asc ads v5 ...` and use an organization ID. Apple retires v5 on January 26, 2027.
-- Never substitute an org ID for an ad account ID. The CLI keeps them separate.
+- `asc ads v5 ...` was removed in asc 6.0.0 (Apple retires Campaign Management API v5 on January 26, 2027). Running it prints the v1 replacement. Port any script that still calls it.
+- Never substitute an org ID for an ad account ID. The CLI keeps them separate; org IDs remain only for `asc ads orgs view` and profile metadata.
 - Run the exact leaf command with `--help` before building a request file. Platform v1 payloads and response envelopes differ from v5; the CLI does not translate them.
 - For non-interactive pipelines, pass `--file -` to read a JSON request body from stdin; the CLI rejects it when stdin is a terminal.
 - Resource, report, upload, and raw commands emit lossless JSON. Use `jq` for projections instead of asking for table or markdown output.
 
 ## Authenticate and pin the account
 
-Store both contexts when a profile must support v1 and legacy v5:
+Pin the ad account in the profile:
 
 ```bash
 asc ads auth login \
@@ -23,7 +23,6 @@ asc ads auth login \
   --key-id "$ASC_ADS_KEY_ID" \
   --private-key "$ASC_ADS_PRIVATE_KEY_PATH" \
   --ad-account "987654" \
-  --org "123456" \
   --network
 ```
 
@@ -50,7 +49,7 @@ asc ads auth doctor --output json
 
 Discovery calls Platform v1 `GET /v1/me` and `GET /v1/acls`. Compare each ACL's ad-account ID, name, organization ID, and roles; never select the first result automatically. Print the chosen account before any mutation, then pass both `--ads-profile "Marketing"` and `--ad-account "987654"` when more than one profile or account is available.
 
-For named profiles, the profile's `ad_account_id` and `org_id` stand alone; they do not inherit context from another profile or root config. V1 context precedence is `--ad-account`, `ASC_ADS_AD_ACCOUNT_ID`, the selected profile, then profile-less root config. Legacy v5 uses the matching `--org` and `ASC_ADS_ORG_ID` chain.
+For named profiles, the profile's `ad_account_id` and `org_id` stand alone; they do not inherit context from another profile or root config. V1 context precedence is `--ad-account`, `ASC_ADS_AD_ACCOUNT_ID`, the selected profile, then profile-less root config.
 
 ## Start read-only
 
@@ -222,23 +221,11 @@ asc ads api request \
 
 Unknown mutations fail closed, and risky known mutations require `--confirm`. The raw command rejects multipart asset upload; use `asc ads assets upload`.
 
-Keep legacy calls explicit:
+## Port removed v5 commands
 
-```bash
-asc ads v5 api request \
-  --method POST \
-  --path v5/campaigns/find \
-  --ads-profile "Marketing" \
-  --org "123456" \
-  --file selector.json \
-  --output json
-```
+Each v5 script needs a reviewed v1 body and response parser; the CLI does not translate payloads. Common moves:
 
-## Migrate v5 one command at a time
-
-Keep existing v5 payloads under `asc ads v5` until each script has a reviewed v1 body and response parser. Common moves:
-
-| Deprecated v5 | Platform API v1 |
+| Removed v5 | Platform API v1 |
 | --- | --- |
 | `asc ads v5 campaigns list` | `asc ads campaigns find` |
 | `asc ads v5 apps localized-details` | `asc ads apps locales find` |

@@ -42,6 +42,17 @@ xcodebuild -exportArchive -archivePath build/<App>.xcarchive \
 
 `asc` covers archive/export/version-number helpers; use it only when producing a local candidate. The normal path is Xcode Cloud.
 
+- Pick the local build number above the latest Xcode Cloud run number (`asc xcode-cloud build-runs --workflow-id <id> --sort -number --limit 1`). The CI run that later reaches that number will collide once; rerun it.
+- macOS: upload a PKG with `asc publish testflight --app <id> --pkg <path> --version X --build-number N --group <name> --wait`, or let asc build it with `--platform MAC_OS --pkg-path <path>` plus `--workspace`/`--scheme`. Run `asc pkg-info --path <pkg>` first.
+- macOS export on a Mac with no Apple Account in Xcode fails with "No Accounts" or a missing "Mac Installer Distribution" certificate. Add `-allowProvisioningUpdates -authenticationKeyPath ... -authenticationKeyID ... -authenticationKeyIssuerID ...` to `xcodebuild -exportArchive`, using an App Store Connect API key with the Admin role from 1Password. Never write the key or its IDs into the repo.
+
+## Diagnose Xcode Cloud
+
+- List runs: `asc xcode-cloud workflows --app <id>`, then `asc xcode-cloud build-runs --workflow-id <id> --sort -number --limit 10`. Without `--sort -number` the list is oldest first.
+- Diagnose: `asc xcode-cloud doctor --run-id <run UUID>`. It takes the build run UUID, not the run number, commit SHA, or App Store Connect build ID. A failed build still exits 0; read the report.
+- Apple health: `asc system-status --issues-only`.
+- Runs canceled about 5 s after creation with zero actions, plus HTTP 500 from `asc xcode-cloud run`, while system status is green: Xcode Cloud is refusing to start runs. Check App Store Connect > Xcode Cloud > Usage. Cause unconfirmed; report the symptoms, don't guess. Use the local candidate path above meanwhile.
+
 ## Release config
 
 - Production secrets for local Release builds live in an untracked `*.xcconfig` (e.g. `Config/Release.local.xcconfig`); Xcode Cloud generates one from workflow env vars instead. Exact required keys and validation rules are repo-specific, see the repo's `IOS_RELEASE_NOTES_FILE`.

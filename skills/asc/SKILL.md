@@ -20,7 +20,8 @@ Use this skill for App Store Connect work through the `asc` CLI. Select the smal
 | Reconcile App Store products with RevenueCat | [`references/revenuecat-catalog-sync.md`](references/revenuecat-catalog-sync.md) |
 | Localize subscriptions, groups, and IAP versions | [`references/subscription-localization.md`](references/subscription-localization.md) |
 | Inspect build processing, distribution, or cleanup | [`references/build-lifecycle.md`](references/build-lifecycle.md) |
-| Build, archive, export, or upload an IPA or PKG | [`references/xcode-build.md`](references/xcode-build.md) |
+| Build, archive, export, or upload an IPA or PKG, including the local macOS fallback | [`references/xcode-build.md`](references/xcode-build.md) |
+| List, start, or diagnose Xcode Cloud runs; check Apple service status | [`references/xcode-cloud.md`](references/xcode-cloud.md) |
 | Manage signing certificates, profiles, devices, or shared identities | [`references/signing-setup.md`](references/signing-setup.md) |
 | Manage TestFlight groups, testers, builds, and What to Test notes | [`references/testflight-orchestration.md`](references/testflight-orchestration.md) |
 | Diagnose crashes, beta feedback, hangs, disk writes, or launch issues | [`references/crash-triage.md`](references/crash-triage.md) |

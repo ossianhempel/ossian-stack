@@ -28,6 +28,7 @@ Use this skill to manage build state, processing, and retention.
   - `asc builds expire --build-id "BUILD_ID" --confirm`
 
 ## Notes
+- Uploads that stall or fail across apps: check `asc system-status --issues-only` before retrying.
 - `asc builds upload` uploads and commits an IPA or PKG. Use `asc publish` when
   the workflow must also distribute to TestFlight or stage an App Store release.
 - For long processing times, use `--wait`, `--poll-interval`, and `--timeout` where supported.

@@ -80,6 +80,7 @@ App Store submissions must **attach an already-uploaded, `VALID` TestFlight buil
 - **Build-number reuse.** Never reuse a build number already in TestFlight.
 - **Direct-upload trap.** See the golden rule, don't upload a second IPA just for App Store submission.
 - **Pre-release-only builds (native).** An Xcode Cloud Archive set to *Internal Testing Only* shows as `VALID` but the App Store build picker grays it out and attach fails with `409 pre-release build`. The release workflow's Archive must be *TestFlight and App Store*. See `references/native-xcodecloud.md`.
+- **Xcode Cloud won't start runs.** Runs canceled about 5 s after creation with zero actions, or `asc xcode-cloud run` returning HTTP 500 while `asc system-status` is all green, mean Xcode Cloud is refusing runs. Check App Store Connect > Xcode Cloud > Usage before touching code, and don't name a cause you haven't confirmed. Diagnose a run with `asc xcode-cloud doctor --run-id <run UUID>`. See `references/native-xcodecloud.md`.
 - **Android (Expo).** For dual-platform Expo apps (`IOS_RELEASE_ANDROID=true`), Android is not optional in a production release, build it and upload to Google Play Console. See `references/expo-eas.md`.
 
 ## Commands

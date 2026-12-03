@@ -7,7 +7,7 @@ Use this skill when you need to run or design `asc` commands for App Store Conne
   - `asc --help`
   - `asc builds --help`
   - `asc builds list --help`
-- Use `asc search` for local, deterministic command discovery when you know the workflow but not the command path.
+- Use `asc search` for local, deterministic command discovery when you know the workflow but not the command path. Global flags such as `--no-telemetry` go before the command name (`asc --no-telemetry search "..."`).
   - `asc search "submit app for review"`
   - `asc search --output table "upload build"`
 - Use `asc schema` to inspect bundled App Store Connect endpoint schemas and request/query fields before designing API-facing commands.
@@ -17,6 +17,18 @@ Use this skill when you need to run or design `asc` commands for App Store Conne
   - `asc capabilities --area release --output table`
   - `asc capabilities --status web-session --output table`
   - `asc capabilities --status not-public-api --output markdown`
+
+## Areas without a dedicated reference
+Run `--help` on these before use.
+- `asc status --app "APP_ID"`: release pipeline dashboard for one app.
+- `asc system-status --issues-only`: Apple Developer service health, no auth needed. Check it before blaming code for upload, processing, or Xcode Cloud failures.
+- `asc xcode-cloud ...`: workflows, build runs, `doctor`, and `run` (starts a build). See [xcode-cloud.md](xcode-cloud.md).
+- `asc ipa-info --path PATH` and `asc pkg-info --path PATH`: inspect a local IPA or macOS PKG offline before upload.
+- `asc auth doctor`: diagnose local authentication setup (`--fix --confirm` changes it).
+- `asc quota`: the API key's hourly request budget, from the local record (`--refresh` makes one request).
+- `asc diff localizations`: non-mutating metadata diff plans.
+- `asc reviews`, `asc insights`, `asc finance`, `asc users`, `asc webhooks`: customer reviews, insight reports, financial reports, team users, and webhooks. Some subcommands mutate.
+- `asc api`: raw authenticated App Store Connect request when no command covers an endpoint. Non-GET methods mutate.
 
 ## Canonical verbs (current asc)
 - Prefer `view` over legacy `get` aliases for read-only commands in docs and automation.
@@ -58,7 +70,7 @@ Use this skill when you need to run or design `asc` commands for App Store Conne
 ## Apple Ads
 - Use `asc ads --help` before choosing a command.
 - Apple Ads uses `asc ads auth`, `--ads-profile`, and `ASC_ADS_*` variables. It does not use App Store Connect API credentials.
-- Direct resource commands use Platform API v1 with `--ad-account` or `ASC_ADS_AD_ACCOUNT_ID`. Deprecated Campaign Management API v5 commands live under `asc ads v5` and use `--org` or `ASC_ADS_ORG_ID`; never substitute one ID for the other.
+- Direct resource commands use Platform API v1 with `--ad-account` or `ASC_ADS_AD_ACCOUNT_ID`. `asc ads v5` was removed in asc 6.0.0; port v5 scripts to the v1 commands (see [apple-ads.md](apple-ads.md)). Never pass an org ID where an ad account ID is expected.
 - Discover ad-account access with `asc ads auth discover --output json` or inspect one ACL response with `asc ads acls list --output json`.
 - Body commands use `--file` with the exact schema named by the leaf help. V1 query filters use singular `value`, and bulk bodies may use wrapper objects rather than v5 arrays.
 - Apple Ads resource commands emit JSON. Use `--paginate` only where help shows it; reports and most query bodies carry pagination inside the JSON file.
