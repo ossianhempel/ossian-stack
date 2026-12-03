@@ -229,6 +229,8 @@ xcodebuild -exportArchive \
 
 Read the key from the user's secret store (for example a 1Password item by name). Never write key IDs, issuer IDs, or key contents into files, logs, or skills. If export still fails with a key of a lower role, retry with an Admin key before changing signing settings.
 
+Run the export with the default `umask 022`. A restrictive umask (for example `umask 077`, set to keep the key file private) leaks into the exported package, and Apple rejects the upload with ITMS-90255 ("files that are only readable by the root user"). Keep the key private with its own `0600` file in a `0700` directory instead.
+
 ## Raw xcodebuild fallback
 
 Use raw `xcodebuild` only when neither `asc xcode archive --help` nor

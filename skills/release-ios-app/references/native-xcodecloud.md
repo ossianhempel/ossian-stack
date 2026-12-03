@@ -44,7 +44,7 @@ xcodebuild -exportArchive -archivePath build/<App>.xcarchive \
 
 - Pick the local build number above the latest Xcode Cloud run number (`asc xcode-cloud build-runs --workflow-id <id> --sort -number --limit 1`). The CI run that later reaches that number will collide once; rerun it.
 - macOS: upload a PKG with `asc publish testflight --app <id> --pkg <path> --version X --build-number N --group <name> --wait`, or let asc build it with `--platform MAC_OS --pkg-path <path>` plus `--workspace`/`--scheme`. Run `asc pkg-info --path <pkg>` first.
-- macOS export on a Mac with no Apple Account in Xcode fails with "No Accounts" or a missing "Mac Installer Distribution" certificate. Add `-allowProvisioningUpdates -authenticationKeyPath ... -authenticationKeyID ... -authenticationKeyIssuerID ...` to `xcodebuild -exportArchive`, using an App Store Connect API key with the Admin role from 1Password. Never write the key or its IDs into the repo.
+- macOS export on a Mac with no Apple Account in Xcode fails with "No Accounts" or a missing "Mac Installer Distribution" certificate. Add `-allowProvisioningUpdates -authenticationKeyPath ... -authenticationKeyID ... -authenticationKeyIssuerID ...` to `xcodebuild -exportArchive`, using an App Store Connect API key with the Admin role from 1Password. Never write the key or its IDs into the repo. Export with the default `umask 022`; a `umask 077` makes the package root-only and Apple rejects it with ITMS-90255.
 
 ## Diagnose Xcode Cloud
 
