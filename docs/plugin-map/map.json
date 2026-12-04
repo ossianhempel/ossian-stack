@@ -163,9 +163,6 @@
     "post-queue-cli": {
       "role": "both"
     },
-    "principle-encode-lessons-in-structure": {
-      "role": "knowledge"
-    },
     "principle-exhaust-the-design-space": {
       "role": "knowledge"
     },
@@ -364,6 +361,8 @@
       "learn-from-miss"
     ],
     "learn-from-miss": [
+      "codebase-design",
+      "refactoring",
       "principle-test-behavior-not-implementation"
     ],
     "setup-ossian-stack": [
@@ -537,7 +536,7 @@
           {
             "id": "learn-from-miss",
             "optional": true,
-            "writes": "guardrail check, test, or rule"
+            "writes": "guardrail: design change, check, or rule"
           },
           {
             "id": "handoff",
@@ -795,7 +794,6 @@
     "knowledge": {
       "title": "Principles",
       "ids": [
-        "principle-encode-lessons-in-structure",
         "principle-exhaust-the-design-space",
         "principle-fix-root-causes",
         "principle-model-the-domain",

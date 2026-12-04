@@ -94,7 +94,8 @@ and send a reply only when authorized.
 
 Use [Full Mode steps 5 and 6](full-mode.md) for validation, authorized commit,
 `learn-from-miss` (step 6a, passing `originalCommit.oid` / `original_commit_id`
-or `created_at` as the miss commit), and push when code changed. For a top-level
+or `created_at` as the miss commit, and appending a landed guardrail's `reply_note`
+to the reply), and push when code changed. For a top-level
 comment, use the reply and readback above.
 
 ## Post an authorized inline reply

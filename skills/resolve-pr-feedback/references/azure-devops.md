@@ -55,7 +55,8 @@ findings (passing the assessed PR head or iteration commit as the miss commit)
 within inherited scope, keeping any guardrail in a separate commit. If a
 guardrail commit was added, rerun the combined validation on the final state
 before pushing (or drop it and surface it as a proposal if validation fails),
-then push fixes and guardrails together. Carry anything `learn-from-miss` added
+then push fixes and guardrails together. Append each pushed guardrail's
+`reply_note` to the replies of the threads it covers. Carry anything `learn-from-miss` added
 or flagged for human approval into the final report.
 Do not copy the GitHub fetch/reply/resolve commands. Re-fetch after a push: both the
 expected head and thread digest must describe the newly assessed state. The adapter

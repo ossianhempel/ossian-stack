@@ -289,7 +289,7 @@
     },
     "learn-from-miss": {
       "origin": "local",
-      "notes": "Authored 2026-11-26, generalized from the ninja-bq learn-from-miss pattern (PR #1085) for arbitrary repositories. Turns fixed misses (PR review feedback, escaped bugs, recurring autoreview findings) into the cheapest durable guardrail that holds (project-local harness, type/boundary, deterministic check, behavior test, or narrow review rule) and proves it. Wired into resolve-pr-feedback, commit-push-pr, diagnosing-bugs, and retro."
+      "notes": "Authored 2026-11-26, generalized from the ninja-bq learn-from-miss pattern (PR #1085) for arbitrary repositories. Turns fixed misses (PR review feedback, escaped bugs, recurring autoreview findings) into the strongest guardrail that holds, climbing the trust pyramid: P1 codebase (types, interfaces, deeper modules, delete the old way), P2 deterministic check (lint, script, hook, CI; a behavior test only when no static check sees the class), P3 prose only when neither holds, proven by an eval case where the repo has an eval harness and otherwise returned as a proposal. Wired into resolve-pr-feedback, commit-push-pr, diagnosing-bugs, and retro. 2026-12-04: restated as the trust pyramid (Ossian), absorbed principle-encode-lessons-in-structure (removed), added one-off/already-guarded/lesson triage and a per-guardrail reply_note that resolve-pr-feedback appends to thread replies."
     },
     "maintain-verification-skill": {
       "origin": "adapted",
@@ -356,16 +356,6 @@
       "origin": "companion",
       "repo": "https://github.com/ossianhempel/post-queue",
       "notes": "Documents post-queue package.json scripts; track repo when commands change. Local addition: agents/openai.yaml carrying Codex UI metadata (interface.display_name + short_description); merge by hand on refresh."
-    },
-    "principle-encode-lessons-in-structure": {
-      "origin": "vendored",
-      "repo": "https://github.com/cursor/plugins",
-      "path": "pstack/skills/principle-encode-lessons-in-structure",
-      "refresh": "npx skills add cursor/plugins -y --skill principle-encode-lessons-in-structure && cp -R .agents/skills/principle-encode-lessons-in-structure/. skills/principle-encode-lessons-in-structure/ && trash .agents/skills/principle-encode-lessons-in-structure",
-      "notes": "From Cursor's pstack plugin, SKILL.md verbatim. Turn a repeated instruction into a mechanism (lint, metadata flag, runtime check, script) instead of more prose. Local addition: agents/openai.yaml carrying policy.allow_implicit_invocation: false, so Codex honors the same user-invoke-only policy as SKILL.md's disable-model-invocation. Upstream does not ship this file; keep it on refresh.",
-      "upstreamPath": "pstack/skills/principle-encode-lessons-in-structure",
-      "upstreamRev": "68836ddaf5697224520f1847d90cdb90ca8babaa",
-      "upstreamCheckedAt": "2026-08-29"
     },
     "principle-exhaust-the-design-space": {
       "origin": "vendored",
