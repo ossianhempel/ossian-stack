@@ -1,6 +1,6 @@
 ---
 name: simplify-code
-description: "Simplify working code within the named scope while preserving behavior. Use for readability, unnecessary complexity, and excessive state."
+description: "Simplify working code within the named scope while preserving behavior. Use for readability, unnecessary complexity, excessive state, and code that reimplements something the codebase already has."
 ---
 
 # Simplify Code
@@ -24,6 +24,9 @@ Resolve scope in this order, and stop at the first that yields code:
 
 **A named scope is never widened.** Edits stay inside it and the import and
 export seams it forces. If the right fix lives outside, say so and leave it.
+Reading is not editing: the reuse search below reads the whole codebase, and
+swapping a reimplementation for an import of the existing one is an in-scope
+edit.
 
 Stop with "nothing to simplify" on a scope that is only generated files,
 lockfiles, vendored code, dependency bumps, or formatting. On a mixed diff, keep
@@ -31,28 +34,42 @@ the hand-written code and drop the rest.
 
 ## Order of operations
 
-Subtract, then collapse, then polish. This order matters: deletion shrinks the
-surface, which usually makes the next simplification obvious, and polishing code
-you are about to delete is wasted work.
+Reuse, subtract, collapse, then polish. This order matters: deletion shrinks
+the surface, which usually makes the next simplification obvious, and polishing
+code you are about to delete is wasted work. Reuse comes first because it is the
+largest deletion there is: a new component that duplicates an existing one goes
+whole, with all of its states and edge cases.
 
-1. **Subtract.** Remove what is not strictly required, dead paths, unused
+1. **Reuse.** Replace each duplicate the [reuse search](#the-reuse-search)
+   confirms with the existing implementation: a new `DateField` gives way to the
+   project's `DatePicker`. A near-match qualifies only when it behaves the same
+   for every input any caller of the replaced code passes, callers outside the
+   scope included; check them. When it differs, or lacks something the new code
+   genuinely needs, report the gap rather than swapping it in or extending it
+   outside scope.
+2. **Subtract.** Remove what is not strictly required, dead paths, unused
    exports, speculative validators and guards, compatibility shims for earlier
    forms of this same unshipped change, comments that restate the identifiers.
    Design for observed usage, not imagined edge cases.
-2. **Collapse.** Reduce the number of states the code can be in: fewer
+3. **Collapse.** Reduce the number of states the code can be in: fewer
    arguments, narrower types, unions instead of loose combinations.
-3. **Polish.** Naming, early returns, line count.
+4. **Polish.** Naming, early returns, line count.
 
 Never polish before you cut. This ordering is the `principle-subtract-before-you-add` skill, restated here because `simplify-code` needs it every run.
 
 ## The standard
 
 Rules 1-14 are the standard. Rules 15-17 extend it with the failure modes a
-maintainer feels but a fresh reader does not. The numbers are stable; refer to
-them by number in your report.
+maintainer feels but a fresh reader does not. Rule 18 judges the scope against
+the codebase around it, which reading the scope alone cannot catch. The numbers
+are stable; refer to them by number in your report.
 
 **Cut**
 
+- [18] Reuse what exists. Do not add a second implementation of a component,
+  helper, type, constant, or behavior the codebase or its dependencies already
+  provide. Two date pickers means two sets of bugs, two looks, and a reader who
+  has to work out which one is canonical.
 - [7] Remove any change that is not strictly required.
 - [8] Bias for fewer lines of code.
 - [17] Sweat the small leaks. Remove tiny pass-throughs, representation leaks,
@@ -101,10 +118,25 @@ same swallowed exception, search the scope for every other occurrence and fix
 them in one pass. Fixing one and leaving five teaches the next reader that the
 shape is fine.
 
-**The test all seventeen serve:** writing code is cheap for you, which makes
+**The test all eighteen serve:** writing code is cheap for you, which makes
 over-engineering easy. Borrow a human maintainer's fatigue instead. If a
 developer would find this exhausting to maintain, it is a bad solution, however
 correct it is. Be lazy. Stay simple.
+
+## The reuse search
+
+The reuse search runs on every run, whether or not an adversarial pass follows.
+Whoever wrote the code searches for the names they chose and finds nothing, so
+where the host can run a subagent, dispatch `references/reviewers/reuse.md` with
+the persona's contents as its instructions, the **paths** in scope, and the line
+ranges the scope adds or changes in each (the whole file when it is new or was
+named whole). Nothing else: no diff text, no history, no account of intent. The
+ranges bound what it may report; the search itself covers the whole codebase. It describes what each new piece does, then searches the codebase and its
+dependencies for that behavior. Where the host cannot run a subagent, apply the
+persona inline, searching by behavior, not by the new code's identifiers.
+
+Act on its findings as step 1 of the order of operations. Report every confirmed
+duplicate you did not replace, and why.
 
 ## The adversarial pass
 
@@ -118,10 +150,12 @@ lenses through the host's supported agent mechanism, concurrently where availabl
 | `references/reviewers/skimmability.md` | top to bottom, cold, at reading speed | 1, 7, 8, 9, 10, 11, 17 |
 | `references/reviewers/state-space.md` | signatures, types, and call sites | 2, 3, 4, 5, 6, 12, 13, 14, 15, 16 |
 
-Two, because those are the two ways the rules split. One reviewer reads as a
-newcomer and reports where it slowed down; the other counts reachable states and
-reports which are impossible. They find different things. More lenses than that
-just produce overlapping reports of the same rules.
+Two, because those are the two ways the in-scope rules split. One reviewer
+reads as a newcomer and reports where it slowed down; the other counts reachable
+states and reports which are impossible. They find different things. More lenses
+than that just produce overlapping reports of the same rules. Rule 18 is not
+theirs: it needs the codebase outside the scope, which they never read, and the
+reuse search above already covers it.
 
 Give each reviewer the persona file's contents as its instructions, plus the
 **paths** of the files in scope. Do not paste the file bodies into the prompt;
@@ -175,6 +209,7 @@ paper over it. Report which check failed and which way you went.
 Keep it short:
 
 - What changed, by rule number
+- Duplicates found by the reuse search: replaced, or kept and why
 - Passes run, and what the last one found
 - Anything skipped, and why, a rule that would have broken behavior, a fix that
   fell outside the scope, a safety check that outranked a rule
