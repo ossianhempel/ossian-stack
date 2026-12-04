@@ -284,6 +284,8 @@ const NON_SKILL_TOKENS = new Set([
   "watch-pr", "convex-test",
   // issue-tracker labels
   "incident-followup", "perf-regression",
+  // Obsidian vault tags (obsidian skill)
+  "short-form",
   // named in order to forbid it, not to route to it
   "skill-test",
   // named things that are not skills
