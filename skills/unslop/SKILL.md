@@ -183,6 +183,34 @@ Removing patterns is half the job. Sterile, voiceless writing is just as obvious
 45. **Invented hyphen compounds.** Adjectives coined by gluing words together to sound compact: "reveal-style colon", "agent-shaped workflow". If a dictionary or the field doesn't use it, write the phrase out. Established compounds ("well-known", "read-only") are fine.
 46. **Missing context in chat.** A report that names the change but not the problem: "The exporter now waits on the reset header." Say what was wrong first, in one sentence, then what changed and how you know it works. Keep the setup short.
 
+### Interface text
+
+Labels, buttons, hints, empty states, and status text. The test for every
+string: read it as the person using the screen, who never saw the brief, the
+prompt, or the code.
+
+47. **Context leakage.** Text that repeats what the builder was told or built
+    with, instead of what the reader needs: the stack ("Built with Hugo"), an
+    instruction from the prompt ("100% client-side processing" because someone
+    asked for it to run in the browser), the brief's slogan ("One campus. One
+    app."), the system's internal state ("Your upload is in the queue"), or a
+    data field turned into a label ("Save 3 contacts as known people" from
+    `relation: known`). The same leak shows up in test names and code comments
+    ("real services, no mocks"). Keep only what changes what the reader does or
+    expects: "Processing takes about a minute."
+48. **Hint that repeats its control.** A helper sentence beside a button or
+    field that restates it: `[Add a reference]` "Add a reference to something
+    whose value you know." Rename the control until it needs no sentence, then
+    cut the sentence.
+49. **Instruction as a label.** A disabled button labelled with what to do
+    first: `[Select items to import]`. Label the button with its action
+    ("Import") and say what is missing next to it.
+50. **Decorative labels and default-state badges.** Eyebrows above headings
+    ("01 — OVERVIEW", "// SYSTEM STATUS: OPTIMAL"), and status text on a state
+    that is always true ("ACTIVE", "VERIFIED", "LIVE", "SYNCED" on a static
+    page). Delete them. Show a status only when it is not the default:
+    "Disconnected", "Syncing, 3 items left".
+
 ### Judgment, not hard rules
 
 These have legitimate uses, so read for them by hand instead of blanket-banning.

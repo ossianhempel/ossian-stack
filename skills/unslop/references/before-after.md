@@ -111,6 +111,37 @@ After: The log exporter was re-reading whole hours after a rate limit, so it
 wrote some events twice. It now waits until the time in the reset header, and
 the six acceptance tests pass.
 
+## Interface text
+
+47. Context leakage
+Before: All files are processed locally in your browser with WebAssembly.
+After: (cut, on an internal tool where nobody asked where files go)
+
+Before: Your upload is in the queue.
+After: Processing takes about a minute. You can leave this page.
+
+Before: [Save 3 contacts as known people]
+After: [Save 3 contacts]
+
+48. Hint that repeats its control
+Before: [Add a reference] Add a reference to something whose value you know,
+then type its value.
+After: [Add a known value]
+
+49. Instruction as a label
+Before: [Select items to import] (disabled)
+After: [Import] (disabled), with "Select at least one item" beside it
+
+50. Default-state badge
+Before: Jane Doe · ● ACTIVE (on a profile that is active whenever you are
+logged in)
+After: Jane Doe
+
+36. Slogan stack on a sign-in screen
+Before: YOUR LANGUAGE SPACE. Thoughtful practice. Your pace. Your progress. Sign
+in to pick up where you left off.
+After: Sign in
+
 ## Deslopify
 
 Before: Fixed it. `syncWorker` was racing `flushQueue` on the shared cursor, so

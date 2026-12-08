@@ -20,7 +20,7 @@ utilize, facilitate, paradigm, synergy, holistic, comprehensive, streamline,
 innovative, cutting-edge, game-changing, revolutionary, seamless, intuitive,
 best-in-class, empower, transformative, supercharge, ever-evolving, realm,
 beacon, meticulous, paramount, game changer, enduring, garner,
-interplay, showcasing, vibrant
+interplay, showcasing, vibrant, unleash
 
 ### Conjunctive filler
 
@@ -165,3 +165,17 @@ Read the draft out loud. AI slop is smooth, even, and frictionless, every
 sentence the same length, every clause balanced. Real copy has uneven rhythm:
 a three-word line next to a long one, a fragment, a hard stop. If it sounds
 like it was written to be inoffensive, it was. Rewrite for friction.
+
+### Interface text tells
+
+Read every label, button, hint, and status string as the person using the
+screen. Patterns 47 to 50 in `SKILL.md` give the fixes.
+
+- **Context leakage.** The stack, the prompt, the brief, or the system's
+  internal state shown to the user ("Built with Hugo", "100% client-side",
+  "Your upload is in the queue"), or a data field turned into a label.
+- **Hint that repeats its control.** A sentence beside a button that says what
+  the button already says.
+- **Instruction as a label.** A disabled button named for what to do first.
+- **Decorative labels and default-state badges.** Monospace eyebrows above
+  headings, and "ACTIVE", "VERIFIED", or "LIVE" on states that never change.
