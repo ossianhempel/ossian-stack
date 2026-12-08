@@ -18,6 +18,8 @@ plugin only for that model.
 - **Contract:** can the agent identify the goal, completion condition, real
   constraints, and safe direction on failure? Retain facts it cannot reliably
   derive from the current project. Distinguish user taste from model workarounds.
+  Flag rigid itineraries ("do this, then this, then this") where the order is not
+  itself a requirement; restate them as the outcome plus the real constraints.
 - **Progressive disclosure:** keep task selection and essential constraints in the
   entry point. Move independent recipes, host adapters, and examples to focused
   references with specific read-when links. Repair links and helper anchors after
@@ -27,11 +29,16 @@ plugin only for that model.
   Broaden research when uncertainty or conflicting evidence warrants it. Fixed
   agent counts or repeated review rounds need a demonstrated purpose.
 - **Proof:** preserve the actual failure signal and user-visible verification.
-  Reuse sufficient checks; add tests that catch meaningful failures. Structural
+  Reuse sufficient checks; add tests that catch meaningful failures. Flag
+  generic "run the tests" or "double-check yourself" pushes the agent already
+  does unprompted; keep a check that names a project-specific command, gate, or
+  failure it would not otherwise know. Structural
   proof is appropriate only where it establishes equivalence. Never trade safety
   or real runtime evidence for a faster token score.
 - **Scope and authority:** audits remain audits; already-approved choices need no
-  repeated approval. Explicit invocation is not blanket authorization for writes,
+  repeated approval. Flag "ask before X" language on safe, reversible steps that
+  stalls work; keep it where the step is destructive, outward-facing, or a real
+  team boundary. Explicit invocation is not blanket authorization for writes,
   commits, messages, releases, deletion, or publication. Continue independent
   authorized work when another step needs a decision.
 - **Portability:** distinguish model choice from host/tool interfaces. Discover
@@ -64,7 +71,9 @@ instruction path. Resolve the actual target before proposing an edit.
    skill or its selected references. Do not assume authoring instructions ship as
    the end-user's project context.
 4. **Reduce repeated background.** Move dated measurements, setup history, and long
-   explanations into the appropriate project docs with read-when pointers. Keep
+   explanations into the appropriate project docs with read-when pointers. Flag
+   rules that require reading the whole repo or a fixed stack of docs before every
+   edit, however small; replace them with read-when pointers. Keep
    active source-of-truth, authorization, data protection, and validation rules
    immediately reachable. Similar constraints in genuinely separate scopes may
    need to remain self-contained.

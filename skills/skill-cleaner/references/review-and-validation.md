@@ -9,6 +9,9 @@ State selected paths and intended hosts/models. List reviewed entry points and
 instruction files, resolving aliases to their source; mark anything unreviewed.
 For each actionable finding provide:
 
+- A category label (description/routing, progressive disclosure, rigid recipe,
+  forced context, redundant verification, over-cautious permission, or another
+  rubric area) and one action: delete, shorten, split into a router, or rewrite.
 - File and line evidence, with the current instruction's intended purpose.
 - The defect or unnecessary burden and confidence in that diagnosis.
 - Concrete replacement wording, reference move, or removal candidate.
@@ -17,7 +20,9 @@ For each actionable finding provide:
 
 Group direct repairs, description/routing changes, content moves, and optional
 policy changes so the user can approve a coherent subset. Include important
-instructions to keep. Avoid inferring approval from agreement with the article.
+instructions to keep, each with the lasting fact or boundary it records. End with
+a count of findings per category and of instructions kept; avoid percentages,
+which imply a precision the judgment does not have. Avoid inferring approval from agreement with the article.
 If the user already approved implementation, apply that subset without asking
 again; keep unapproved policy choices as proposals.
 
