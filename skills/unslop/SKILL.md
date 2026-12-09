@@ -39,6 +39,13 @@ Pick the mode from the request. All three use the same rubric below.
 `references/ai-slop-checklist.md` is the long-form rubric with the full banned
 word lists, for workflows that run an explicit slop gate.
 
+## Other languages
+
+The patterns below describe shapes, not words, and apply in any language. Word
+lists, punctuation, and typography follow the language of the text. For
+Swedish, read `references/swedish.md`; it adds Swedish tells and overrides the
+English typography rules where Swedish norms differ.
+
 ## Mannered prose
 
 Anthropic's definition, quoted as published:
