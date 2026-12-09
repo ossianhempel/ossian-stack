@@ -36,6 +36,9 @@ Pick the mode from the request. All three use the same rubric below.
 3. Add soul (see below).
 4. Self-audit: "What makes this obviously AI generated?" Fix remaining tells.
 
+When the text is Swedish, also read `references/swedish.md`: English calques,
+Swedish stock phrases, klarspråk word choices, and Swedish typography.
+
 `references/ai-slop-checklist.md` is the long-form rubric with the full banned
 word lists, for workflows that run an explicit slop gate.
 
