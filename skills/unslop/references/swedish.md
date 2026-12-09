@@ -31,7 +31,7 @@ reader:
 | adressera ett problem | ta itu med, lösa |
 | dyka ner i, låt oss dyka in | gå igenom, titta på, or cut |
 | navigera (abstrakt) | hantera, klara |
-| i slutet av dagen | till syvende och sist, or cut |
+| i slutet av dagen | cut |
 | ta det till nästa nivå | say what improves |
 | när det kommer till X | för X, om X |
 | spela en avgörande roll | say what it does |
@@ -56,19 +56,22 @@ du vill att jag...", "Sammanfattningsvis", "Avslutningsvis", "Med det sagt",
 - **S-passiv.** Rule 29 looks for "is/are + participle". Swedish passive is
   mostly the -s form: "frågorna valideras", "filen läses in". Name the actor:
   "kompilatorn validerar frågorna". "Bli + particip" ("blev godkänd") is passive
-  too.
+  too. Not every -s verb is passive: finnas, hoppas, lyckas, minnas, and
+  reciprocal träffas ("vi träffas") have no hidden actor. When the actor is
+  the reader, address them: "ansökan skickas senast 1 maj" becomes "skicka
+  ansökan senast den 1 maj".
 - **Substantivsjuka.** Nouns made from verbs, stacked: "genomförandet av en
   utvärdering av" becomes "utvärdera". Swedish AI text leans on these harder
   than English does.
 - **Stiff words.** Rule 31 in Swedish: nyttja or utnyttja → använda, erhålla →
-  få, tillhandahålla → ge, inneha → ha, i syfte att → för att, med anledning
-  av → på grund av, huruvida → om, avseende → om, samt (in running prose) →
-  och.
+  få, tillhandahålla → ge, inneha → ha, i syfte att → för att, huruvida → om,
+  avseende → om, samt (in running prose) → och.
 - **English capitals.** Weekdays, months, languages, and nationalities are
   lower case: måndag, maj, svenska. Headings use sentence case, which Swedish
   already does.
 - **English genitive.** "Ossian's" becomes "Ossians". No apostrophe; a colon
-  only after abbreviations and digits: "AI:s", "2026:s".
+  only after abbreviations and digits: "AI:s", "2026:s". A name ending in s, x,
+  or z takes no extra s: "Lars bil".
 - **Oxford comma.** No comma before "och" in a list.
 
 ## Address and register
@@ -85,16 +88,20 @@ These override the English rules in `SKILL.md` for Swedish text:
 
 - **Dashes.** The em dash (—) is not Swedish and is always a tell. Swedish uses
   the en dash, spaced, as a tankstreck. It is correct typography, but AI
-  overuses it the same way it overuses the em dash, so rule 13 still applies:
-  prefer a comma or a period. The unspaced en dash in ranges ("1–3 maj",
-  "sidorna 10–12") is correct and stays.
-- **Quotes.** Swedish uses ”...” (both marks the same shape) or straight
-  quotes. English “...” is a tell. In plain text and Markdown, straight quotes
-  are fine.
+  overuses it the same way it overuses the em dash, so rule 13 applies
+  unchanged: replace each tankstreck with a comma or a period. The unspaced en
+  dash in ranges ("1–3 maj", "sidorna 10–12") is correct and stays.
+- **Quotes.** In Markdown and plain text, rule 19 applies: straight quotes. In
+  typeset Swedish (a document, a print layout), use ”...” (both marks the same
+  shape) or »...». English “...” is wrong in either case.
 - **Numbers.** Decimal comma (3,5), a space as thousands separator (12 000),
   and times as "kl. 14.00".
 
 ## Before and after
+
+These show the direction of a fix, not a template. A specific in an "After"
+line stands for the fact the writer has; when the source does not give one,
+ask for it rather than invent it.
 
 Before: I dagens snabbföränderliga digitala landskap spelar AI en avgörande
 roll för företag som vill ligga i framkant.
@@ -109,8 +116,7 @@ After: Jobbet validerar datan och sparar den i databasen.
 
 Before: Det är värt att notera att vi kommer att adressera detta problem i
 nästa version.
-After: Vi rättar felet i nästa version.
+After: Vi tar itu med problemet i nästa version.
 
 Before: Snabbare. Enklare. Smartare.
 After: Appen startar på under en sekund och kräver inget konto.
-(Use the real number from the source, or ask for it.)
