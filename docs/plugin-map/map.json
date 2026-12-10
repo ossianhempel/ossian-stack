@@ -226,6 +226,9 @@
     "things": {
       "role": "both"
     },
+    "topofclass-tutor": {
+      "role": "both"
+    },
     "agentic-todo-cli": {
       "role": "both"
     },
@@ -755,6 +758,16 @@
         "skills": [
           {
             "id": "agentic-todo-cli",
+            "phase": "reference"
+          }
+        ]
+      },
+      {
+        "id": "topofclass",
+        "title": "TopOfClass",
+        "skills": [
+          {
+            "id": "topofclass-tutor",
             "phase": "reference"
           }
         ]

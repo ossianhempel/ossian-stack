@@ -536,6 +536,11 @@
       "repo": "https://github.com/ossianhempel/things3-cli",
       "notes": "Documents things3-cli; lives in ~/Developer/things3-cli. Local addition: agents/openai.yaml carrying Codex UI metadata (interface.display_name + short_description); merge by hand on refresh."
     },
+    "topofclass-tutor": {
+      "origin": "derived",
+      "lastSynced": "2026-12-10",
+      "notes": "Derived 2026-12-10 from Ossian's personal claude.ai account skill socratic-tutor (not in any public repo). Keeps its Socratic flow, skill map, strict evaluation and commands verbatim where possible; adds a card ledger, TopOfClass MCP lookups at session start, and a propose-then-prepare_cards/commit_cards_preview card flow that writes only after approval. Tutoring answers never become record_assessment reviews. Distinct name so it coexists with the account skill."
+    },
     "unslop": {
       "origin": "adapted",
       "repo": "https://github.com/cursor/plugins",
