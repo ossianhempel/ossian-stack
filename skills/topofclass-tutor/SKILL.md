@@ -125,6 +125,11 @@ Propose cards at breakpoints: when a subskill reaches its target level, before
    drafting. Draft every card to its `cardPreferences`, falling back to its
    card-writing policy for anything the preferences leave open. One idea per card;
    the prompt must have one defensible answer without the session's context.
+   When `cardPreferences` is empty, ask once before the first proposal which card
+   style they want (cloze or question-and-answer, and anything else they care
+   about). Offer to save the answer with `set_card_preferences`, or let them set it
+   in the TopOfClass app if they prefer. Either way, draft this session's cards to
+   their answer.
 2. **Pick the Shelf.** Reuse the Shelf found at session start, else choose from
    `list_shelves`. If none fits, propose a new Shelf name (and parent) as part of the
    proposal; `create_shelf` saves immediately, so create it only after the user
