@@ -1,17 +1,13 @@
 ---
 name: autoreview
-description: "Pre-commit/ship code review: Codex default; optional Claude, Amp, or Pi."
+description: "Pre-commit/ship code review: built-in /code-review medium on Claude Code; Codex helper default elsewhere."
 ---
 
 # Auto Review
 
-Run the bundled structured review helper as a closeout check. This is code
-review, not Guardian `auto_review` approval routing. Supply target, context, and
+Run code review as a closeout check before commit or ship. This is code review,
+not Guardian `auto_review` approval routing. Supply target, context, and
 severity; let the reviewer choose the analysis. Verify findings before acting.
-
-Codex review is the default when no engine is set. It uses `gpt-6.2-sol` with
-`high` reasoning and reports account-access errors directly, without switching
-models. Claude review is optional and uses `claude-fable-5` by default.
 
 For user-visible behavior, pair autoreview with a check against the user's
 behavior contract. Autoreview judges the change bundle; behavior validation
@@ -21,7 +17,7 @@ reviewer is optional. A clean source review does not prove observed behavior.
 
 Use when:
 
-- the user asks for Codex review / Claude review / autoreview / second-model review
+- the user asks for code review / autoreview / Codex review / Claude review / second-model review
 - after non-trivial code edits, before final/commit/ship
 - reviewing a local branch or PR branch after fixes
 
@@ -30,6 +26,32 @@ notes or `SKILL.md` documentation. Still inspect the diff directly and run the
 repository's lightweight documentation validation, if any. This exception does
 not cover user-facing documentation, executable examples, configuration,
 scripts, generated files, or behavior changes.
+
+## Choose the review route
+
+Pick the route before launching a review and keep it for the review loop:
+
+- **Claude models in Claude Code:** use Claude Code's built-in `/code-review`
+  skill at `medium` effort (`/code-review medium`) in every instance autoreview
+  triggers, unless the user explicitly asked for Codex, second-model, or another
+  helper engine. Confirm `/code-review` resolves to Claude Code's built-in skill
+  (not shadowed by a repository or user skill) before invoking it; if it is
+  unavailable, shadowed, or cannot be confirmed, fall back to the bundled helper
+  below. Pass an explicit target whenever bare `/code-review medium` (which
+  reviews commits ahead of upstream — or against `main`/previous commit when no
+  upstream is set — plus uncommitted changes) would widen or miss the requested
+  scope: pass `<base>...HEAD` for a branch diff, `<commit>^..<commit>` for one
+  commit, or use the bundled helper for strictly uncommitted-only reviews when
+  bare `/code-review medium` cannot be confirmed to match, or when helper-only
+  options (`--dataset`, `--source-context`, `--review-batches`) are needed. Stay
+  on `medium` local review — skip `ultra` and
+  [Deeper review](references/deeper-review.md). Apply the same `Contract`,
+  `Scope Governor`, `Release Branches`, and `principle-test-behavior-not-implementation`
+  rules to its findings.
+- **All other models, harnesses, or explicit helper requests:** run the bundled
+  `scripts/autoreview` helper below. Codex review is its default (`gpt-6.2-sol`,
+  `high` reasoning, no automatic model retry); Claude (`claude-fable-5`), Amp,
+  Pi, and OpenClaw are optional engines.
 
 ## Run
 
@@ -109,14 +131,16 @@ The main agent owns implementation and the review → validate → fix → test 
 re-review loop. Reviewers return findings in one pass; they do not implement
 fixes or start another review loop.
 
-Before the first pass, consider the consequences of a failure. When changed
-behavior could lose data, cross an ownership or authorization boundary, charge
-incorrectly, break migration compatibility, or fail under concurrent operations,
-retries, or interruption, read [Deeper review](references/deeper-review.md). Use
-it to supply a focused brief to the existing helper and exercise the
-consequential failure scenarios. Start with one reviewer; add a second
-independent pass with another engine only for serious consequences or material
-uncertainty. File names and diff size alone do not determine depth.
+On the bundled helper route, consider the consequences of a failure before the
+first pass. When changed behavior could lose data, cross an ownership or
+authorization boundary, charge incorrectly, break migration compatibility, or
+fail under concurrent operations, retries, or interruption, read
+[Deeper review](references/deeper-review.md). Use it to supply a focused brief
+to the existing helper and exercise the consequential failure scenarios. Start
+with one reviewer; add a second independent pass with another engine only for
+serious consequences or material uncertainty. File names and diff size alone do
+not determine depth. On the Claude Code built-in `/code-review` route, stay on
+`medium` and skip [Deeper review](references/deeper-review.md) and `ultra`.
 
 For every pass, apply `principle-test-behavior-not-implementation` to changed
 tests and the evidence for changed behavior. The helper includes the core
@@ -126,6 +150,8 @@ still apply. Test-count, coverage-percentage, and stylistic objections do not
 prolong review.
 
 ## Engines
+
+These rules configure the bundled `scripts/autoreview` helper:
 
 - Use Codex CLI by default. Honor explicit engine/model choices and environment
   settings. Use Claude only when requested or Codex is unavailable; explain why.
@@ -138,13 +164,14 @@ prolong review.
   trigger a model switch. An effort-only override keeps the model.
 - `--engine`, `--model`, and `--thinking` override defaults; per-engine
   environment overrides use `AUTOREVIEW_<ENGINE>_*`. `--codex-speed fast`
-  selects priority; `default` selects standard.
+  selects priority; `default` selects standard. GPT-6.3 Astra uses standard
+  instead of Ultrafast or Flex.
 - `--codex-no-fallback` keeps the selected Codex model and authentication route,
   disabling the access-only retries of explicit older models and
   configured-provider rerouting.
 - Codex authenticates through the ChatGPT subscription by default and can retry
   once on an operator-configured command-auth provider after a live
-  authentication failure.
+  authentication failure or a ChatGPT-account model refusal.
 
 Read [engine options](references/engines.md) before selecting another
 model/effort, projecting a provider route (`--codex-config
@@ -184,6 +211,16 @@ changes fail closed. Binary deletions are reviewed as deletion metadata.
 Materialize partial-clone objects before review; isolated Git disables lazy
 network fetching.
 
+## Compressed SQL review
+
+Branch mode supports added or modified regular `.sql.gz` files through bounded,
+strict gzip decoding. Both committed sides become a text diff at the original
+path with blob IDs, encoded/decoded hashes, and sizes. No SQL executes, and it
+never grants a review exemption or an automatic clean verdict. Read
+[compressed SQL limits](references/compressed-sql.md). Other binary formats,
+local/commit compressed changes, and explicit review batches retain their
+refusals.
+
 ## Runtime boundaries
 
 Keep helper-owned isolation, sanitized authentication, process cleanup, Git
@@ -191,6 +228,9 @@ scope, and structured validation enabled. Never work around an isolation
 failure. Codex receives the validated bundle in an empty workspace with a
 read-only sandbox and ignores user config apart from authentication settings;
 Claude runs in safe mode with web-only tools; Amp and Pi run without tools.
+When the inherited temporary root is inside the reviewed repository, the helper
+uses a private, user-owned `~/.autoreview-tmp` parent outside the repository
+without changing the caller's temporary environment.
 On macOS, Codex preflight rejects shared `/tmp` and `/var/tmp` roots; unset
 shared `TMPDIR`/`TMP`/`TEMP` overrides. Every pass reports suspected real
 credentials as P0 without reproducing values. The helper does not run an
@@ -255,9 +295,9 @@ validated report exists, not that its verdict is clean.
 - Prefer small fixes at the right ownership boundary. When an accepted finding
   shows a bug class, inspect the current scope for sibling instances and fix the
   scoped class at once when practical.
-- If a review-triggered fix changes code, rerun focused tests and the helper.
-  Continue until the helper returns no accepted/actionable findings, only while
-  the work stays inside the original task scope.
+- If a review-triggered fix changes code, rerun focused tests and the selected
+  review route. Continue until review returns no accepted/actionable findings,
+  only while the work stays inside the original task scope.
 - For security-audit suppression changes, verify accepted findings remain
   auditable: suppressed findings stay in structured output, active output keeps
   an unsuppressible notice, and aggregate findings cannot hide unrelated risk.
@@ -267,9 +307,10 @@ validated report exists, not that its verdict is clean.
   merger.
 - Do not invoke built-in `codex review` or nested reviewers from inside the
   review.
-- End the source-review loop when the helper exits 0 with no accepted/actionable
-  findings, even if the reviewer's output is terse. Do not rerun for a nicer
-  verdict, a second opinion, or clearer closeout wording.
+- End the source-review loop when the selected review finishes cleanly (for the
+  helper, exit 0) with no accepted/actionable findings, even if the reviewer's
+  output is terse. Do not rerun for a nicer verdict, a second opinion, or
+  clearer closeout wording.
 - If rejecting a finding as intentional, add an inline comment only when it
   explains a real invariant or ownership decision future reviewers need.
 - Do not push just to review. Push only when the user requested push/ship/PR
@@ -344,12 +385,12 @@ branch name is not release-like:
 
 Include:
 
-- review command used
+- review route or command used
 - tests/proof run, tied to the checked revision or artifact; distinguish
   source-review results from behavior actually observed and any unverified
   requirements
 - findings accepted/rejected, briefly why
-- the clean result from the final helper run, or why a remaining finding was
+- the clean result from the final review pass, or why a remaining finding was
   consciously rejected
 
 Do not run another review solely to improve the final report wording.
@@ -363,4 +404,5 @@ Read the reference for the task at hand; do not load every one.
 - [Engine options](references/engines.md): model/effort overrides, provider routes, and optional engines.
 - [Diagnostics and results](references/diagnostics-and-results.md): output paths, machine status, usage, and the preflight summary.
 - [Images](references/images.md): image review limits and prerequisites.
+- [Compressed SQL](references/compressed-sql.md): bounded committed `.sql.gz` text projections and limits.
 - [OpenClaw](references/openclaw.md): `--engine openclaw` execution and integration.

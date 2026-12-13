@@ -1894,10 +1894,12 @@ class AutoreviewCompatibilityTests(unittest.TestCase):
         self.assertEqual(AUTOREVIEW.codex_speed_override(reviewer), 'service_tier="ultrafast"')
 
     def test_codex_no_fallback_preserves_primary_selection(self) -> None:
-        for model, fallback in (("gpt-6.1-sol", "gpt-6-sol"), ("gpt-6-sol", "gpt-6-luna"), ("gpt-5.6-sol", "gpt-5.6-terra")):
+        for model, fallback in (("gpt-6.2-sol", None), ("gpt-6.1-sol", "gpt-6-sol"),
+                                ("gpt-6-sol", "gpt-6-luna"), ("gpt-5.6-sol", "gpt-5.6-terra")):
             selections = (
                 (["--model", model], {}),
                 (["--model", "codex=" + model], {}),
+                ([], {"AUTOREVIEW_MODEL": model}),
                 ([], {"AUTOREVIEW_CODEX_MODEL": model}),
             )
             for model_args, env in selections:
@@ -1946,10 +1948,34 @@ class AutoreviewCompatibilityTests(unittest.TestCase):
                 reviewer = AUTOREVIEW.reviewer_args(AUTOREVIEW.parse_args())[0]
                 self.assertEqual(AUTOREVIEW.codex_speed_override(reviewer), expected)
 
+    def test_astra_63_codex_tier_falls_back_for_unsupported_speeds(self) -> None:
+        for flags, env, expected in (
+            ([], {}, "default"),
+            (["--codex-speed", "ultrafast"], {}, "default"),
+            ([], {"AUTOREVIEW_CODEX_SPEED": "ultrafast"}, "default"),
+            (["--codex-config", 'service_tier="ultrafast"'], {}, "default"),
+            ([], {"AUTOREVIEW_CODEX_CONFIG": "service_tier=ultrafast"}, "default"),
+            (["--codex-config", 'service_tier="flex"'], {}, "default"),
+            (["--codex-speed", "flex"], {}, "default"),
+            (["--codex-config", 'service_tier="fast"'], {}, "fast"),
+            (["--codex-speed", "fast"], {}, "fast"),
+            (["--codex-speed", "default"], {}, "default"),
+            (["--model", "codex=gpt-6.2-astra"], {}, "ultrafast"),
+        ):
+            argv = ["autoreview", "--model", "gpt-6.3-astra", *flags]
+            with self.subTest(flags=flags, env=env), mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(sys, "argv", argv):
+                reviewer = AUTOREVIEW.reviewer_args(AUTOREVIEW.parse_args())[0]
+                overrides = AUTOREVIEW.codex_config_overrides(reviewer)
+                speed = AUTOREVIEW.codex_speed_override(reviewer)
+                if speed:
+                    overrides.append(speed)
+                self.assertEqual(overrides, [f'service_tier="{expected}"'])
+
     def test_sol_and_astra_reject_unsupported_effort_before_preparation(self) -> None:
         with tempfile.TemporaryDirectory(prefix="autoreview-invalid-effort.") as tempdir:
             for model, effort, source in itertools.product(
-                (None, "gpt-6.1-sol", "gpt-6-astra", "gpt-6.2-sol", "gpt-6.2-astra"),
+                (None, "gpt-6.1-sol", "gpt-6-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"),
                 ("none", "minimal", "ultra"),
                 ("cli", "keyed-cli", "environment", "global-environment"),
             ):
@@ -1977,9 +2003,9 @@ class AutoreviewCompatibilityTests(unittest.TestCase):
                                      f"invalid thinking level for codex model {model or 'gpt-6.2-sol'}: {effort} "
                                      "(valid: high, low, max, medium, xhigh)")
 
-    def test_sol_62_and_astra_62_accept_supported_efforts_without_fallback(self) -> None:
+    def test_sol_and_astra_accept_supported_efforts(self) -> None:
         for model, effort in itertools.product(
-            ("gpt-6.2-sol", "gpt-6.2-astra"),
+            ("gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"),
             ("low", "medium", "high", "xhigh", "max"),
         ):
             with self.subTest(model=model, effort=effort), \
@@ -2700,6 +2726,22 @@ class AutoreviewAuthFallbackTests(unittest.TestCase):
             self.repo, ["model_provider=review_api"],
         ))
 
+    def test_auth_failure_reports_missing_toml_reader_for_provider_discovery(self) -> None:
+        self.configure_provider()
+        failure = subprocess.CompletedProcess([], 1, "", "401 Unauthorized PRIVATE_SENTINEL")
+        with mock.patch.dict(sys.modules, {"tomllib": None, "tomli": None}):
+            self.assertIsNone(AUTOREVIEW.load_codex_auth_fallback_route(
+                self.repo, [], command_auth=False,
+            ))
+            with self.assertRaisesRegex(
+                AUTOREVIEW.ReviewerUnavailable, r"authentication.*fallback provider.*Python 3\.11.*tomli",
+            ) as caught:
+                AUTOREVIEW.load_codex_auth_fallback_route(
+                    self.repo, [], failure, command_auth=False,
+                )
+        self.assertEqual(caught.exception.returncode, 1)
+        self.assertNotIn("PRIVATE_SENTINEL", str(caught.exception))
+
     def test_fallback_rejects_explicit_provider_command_auth_and_non_auth_failure(self) -> None:
         self.configure_provider()
         for overrides, command_auth, result in (
@@ -2914,6 +2956,62 @@ class AutoreviewAuthFallbackTests(unittest.TestCase):
                             self.assertEqual(notice.count("codex auth:"), 1)
                             self.assertEqual(output, "clean")
                         self.assertNotIn("PRIVATE_SENTINEL", notice + output)
+
+    API_ONLY = "The 'review-model' model is not supported when using Codex with a ChatGPT account."
+    ACCESS = "The model review-model does not exist or you do not have access to it."
+
+    @staticmethod
+    def attempt_routes(commands):
+        return [(command[command.index("--model") + 1], 'model_provider="review_api"' in command)
+                for command in commands]
+
+    def test_api_only_model_retries_same_model_on_configured_route(self) -> None:
+        commands, notice, output = self.run_codex_attempts([self.API_ONLY], fallback_model="alternate-model")
+        self.assertEqual(output, "clean")
+        self.assertEqual(self.attempt_routes(commands), [("review-model", False), ("review-model", True)])
+        self.assertEqual(notice, "codex auth: subscription route failed (model unsupported); "
+                         "retrying on configured provider review_api\n")
+
+    def test_api_only_model_keeps_access_retry_after_rerouting(self) -> None:
+        commands, _notice, output = self.run_codex_attempts(
+            [self.API_ONLY, self.ACCESS], fallback_model="alternate-model",
+        )
+        self.assertEqual(output, "clean")
+        self.assertEqual(self.attempt_routes(commands), [
+            ("review-model", False), ("review-model", True), ("alternate-model", True),
+        ])
+
+    def test_api_only_model_without_configured_route_takes_subscription_access_retry(self) -> None:
+        commands, notice, output = self.run_codex_attempts(
+            [self.API_ONLY], configured=False, fallback_model="alternate-model",
+        )
+        self.assertEqual(output, "clean")
+        self.assertEqual(self.attempt_routes(commands), [("review-model", False), ("alternate-model", False)])
+        self.assertEqual(notice, "codex model review-model is unavailable for this account; "
+                         "retrying with alternate-model\n")
+
+    def test_no_fallback_api_only_model_never_reroutes(self) -> None:
+        commands, notice, output = self.run_codex_attempts(
+            [self.API_ONLY], no_fallback=True, fallback_model="alternate-model",
+        )
+        self.assertEqual(self.attempt_routes(commands), [("review-model", False)])
+        self.assertEqual(notice, "")
+        self.assertIn("codex engine failed", output)
+
+    def test_api_only_reroute_ignores_review_content_and_timeouts(self) -> None:
+        self.configure_provider()
+        quoted = json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": self.API_ONLY}})
+        for result in (
+            subprocess.CompletedProcess([], 1, quoted, ""),
+            AUTOREVIEW.TimedOutEngineProcess([], 124, "", self.API_ONLY),
+        ):
+            with self.subTest(result=type(result).__name__):
+                self.assertIsNone(AUTOREVIEW.load_codex_auth_fallback_route(
+                    self.repo, [], result, command_auth=False,
+                ))
+        self.assertEqual(AUTOREVIEW.load_codex_auth_fallback_route(
+            self.repo, [], subprocess.CompletedProcess([], 1, "", self.API_ONLY), command_auth=False,
+        )[0], "review_api")
 
     def test_no_fallback_enforced_for_direct_namespace_model(self) -> None:
         commands, notice, output = self.run_codex_attempts(

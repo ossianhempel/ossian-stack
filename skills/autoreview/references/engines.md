@@ -17,7 +17,7 @@ isolation guarantees.
   Explicit `gpt-6-sol`: access-only `gpt-6-luna` retry.
 - Other explicit models, including Luna/Astra: no model fallback.
 - Explicit `gpt-5.6-sol`: access-only `gpt-5.6-terra` retry.
-- GPT-6.1 Sol and GPT-6.2 Sol/Astra reject `none`/`minimal` effort before review preparation;
+- GPT-6 Astra, GPT-6.1 Sol, GPT-6.2 Sol/Astra and GPT-6.3 Astra reject `none`/`minimal` effort before review preparation;
   GPT-6 Sol/Luna reject `minimal`. Effort-only override keeps default model.
 - Honor explicit user engine/model choices. No automatic fallback between engines.
 - On Linux, preflight also runs the selected Codex installation inside its tool
@@ -26,7 +26,10 @@ isolation guarantees.
 
 - Override defaults: `--engine`, `--model`, `--thinking`.
 - Codex tier: Ultrafast when active model catalog lists it; otherwise Codex silently
-  sends standard tier. Raw `--codex-config service_tier=...` keeps its value.
+  sends standard tier. GPT-6.3 Astra supports Fast but not Pro mode, Ultrafast
+  or Flex ([Batch pricing is Batch-only](https://developers.openai.com/api/docs/pricing)).
+  The helper maps Ultrafast and Flex to standard for that model, including raw
+  `--codex-config service_tier=...` overrides. Other raw tiers keep their value.
 - `--codex-speed fast`: priority service. `--codex-speed default`: standard tier.
 - `--codex-no-fallback`: keep the selected Codex model and initial authentication
   route. Disables all helper model retries and configured-provider rerouting,
@@ -45,15 +48,14 @@ isolation guarantees.
 - Per-engine environment overrides: `AUTOREVIEW_<ENGINE>_*`.
 
 Account cannot access Sol/Luna: pin available model.
-Require GPT-6 Astra without model fallback: select explicitly:
+Require GPT-6.3 Astra without model fallback: select explicitly:
 
 ```bash
 SKILL_DIR="<absolute directory containing the loaded SKILL.md>";
-"$SKILL_DIR/scripts/autoreview" --mode local --model gpt-6-astra --thinking high
+"$SKILL_DIR/scripts/autoreview" --mode local --model gpt-6.3-astra --thinking high
 ```
 
-- GPT-6.1 Sol, GPT-6 Astra, and GPT-6.2 Sol/Astra: `low`, `medium`, `high`, `xhigh`, `max`;
-  neither supports `none`/`minimal`.
+- GPT-6.1 Sol, GPT-6 Astra, GPT-6.2 Sol/Astra and GPT-6.3 Astra: `low`, `medium`, `high`, `xhigh`, `max`.
 - GPT-6 Sol + Luna: additionally support `none`, never `minimal`.
 - AutoReview default: `high`; no fallback from the default model or explicit Luna/Astra selection.
 - Codex `ultra`: automatic delegation; outside helper's supported effort levels.
@@ -63,16 +65,28 @@ SKILL_DIR="<absolute directory containing the loaded SKILL.md>";
 See [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol),
 [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol),
 [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra),
+[GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra),
 [GPT-6 Sol](https://developers.openai.com/api/docs/models/gpt-6-sol), and
 [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) model docs
 and [Codex reasoning modes](https://learn.chatgpt.com/docs/models#know-when-to-use-max-or-ultra).
 
 Default: ChatGPT subscription; preserve only user authentication settings.
+File authentication requires permission to create a symlink in the private
+runtime home (on Windows, enable Developer Mode or grant symlink permission).
+The link lets Codex atomically save sign-ins and refreshed credentials to the
+operator's original file. If creating it fails, review stops; hard links and
+credential copies cannot preserve that behavior. Keyring and `auto` stores keep
+their existing behavior. This does not remove hard links left by older interrupted
+reviews; remove only the stale review's runtime directory after verifying it is
+no longer in use.
 Live authentication failure → stop attempt fast; retry pass once on operator's
 validated configured named command-auth route, including context + catalogue.
+The subscription refusing a model for ChatGPT sign-in (`not supported when using
+Codex with a ChatGPT account`, as for GPT-6.2 Sol on Codex 0.164.0) takes the same
+one-time retry with the same model.
 Definite credential failure → immediate stop; generic auth failure → stop after
 3 lines within 60s. Single 401: allow Codex's reload/refresh recovery.
-Explicit provider / non-auth failure / no valid configured route: no auth fallback.
+Explicit provider / other failures / no valid configured route: no route fallback.
 Profile settings remain ignored. Force configured route before subscription attempt:
 
 ```bash
@@ -83,8 +97,10 @@ SKILL_DIR="<absolute directory containing the loaded SKILL.md>";
 - Selector must match `model_provider` in operator's external `CODEX_HOME/config.toml`.
   Accepts one bare or simply quoted identifier; overrides cannot supply provider
   definitions or other capabilities.
-- Projection requires Python 3.11 or `tomli`; default auth-only operation keeps
-  existing fallback parser.
+- Provider discovery and projection require Python 3.11+ or `tomli`. The legacy
+  reader supports subscription login settings. If authentication fails and
+  AutoReview cannot read the provider settings, it reports the missing parser.
+  On older Python versions, run `python -m pip install tomli` with AutoReview's interpreter.
 
 - Selected route must use an absolute `https` base URL with a host and no userinfo,
   query, or fragment (including empty `?`/`#`). OpenAI-compatible Responses gateways

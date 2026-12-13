@@ -38,7 +38,7 @@ class CodexInferenceRouteTests(unittest.TestCase):
         self.catalogue = self.home / "models.json"
         self.catalogue_bytes = json.dumps({
             "models": [{
-                "slug": "gpt-6.1-sol", "context_window": 120000,
+                "slug": "gpt-6.2-sol", "context_window": 120000,
                 "max_context_window": 120000, "auto_compact_token_limit": 90000,
                 "display_name": "Synthetic model", "supported_reasoning_levels": [],
                 "shell_type": "unified_exec", "visibility": "list",
@@ -255,6 +255,14 @@ class CodexInferenceRouteTests(unittest.TestCase):
         self.assertEqual(self.available(), (False, str(caught.exception.code)))
 
     def use_default_models(self):
+        args = copy.copy(self.args)
+        args.model, args.thinking, args.fallback_model = [], [], []
+        with mock.patch.dict(self.helper["reviewer_args"].__globals__, {
+            "env_defaults_for": lambda _: (None, {}),
+        }):
+            self.args = self.helper["reviewer_args"](args)[0]
+
+    def use_retry_models(self):
         # Local policy: the default model has no access retry. Exercise the
         # upstream retry contract through explicit GPT-6.1 Sol instead.
         args = copy.copy(self.args)
@@ -265,7 +273,7 @@ class CodexInferenceRouteTests(unittest.TestCase):
             self.args = self.helper["reviewer_args"](args)[0]
 
     def test_primary_only_catalogue_keeps_normal_fallback_and_frozen_route(self):
-        self.use_default_models()
+        self.use_retry_models()
         self.write_config()
         original = self.catalogue_bytes
         events = []
@@ -297,7 +305,7 @@ class CodexInferenceRouteTests(unittest.TestCase):
         attempts = []
         self.run_review(during_run=lambda observed: attempts.append(observed["command"]))
         self.assertEqual(len(attempts), 1)
-        self.assertEqual(attempts[0][attempts[0].index("--model") + 1], "gpt-6.1-sol")
+        self.assertEqual(attempts[0][attempts[0].index("--model") + 1], "gpt-6.2-sol")
         self.assertEqual(self.available(), (True, None))
 
     def test_default_keeps_legacy_auth_only_behavior_with_unrelated_routes(self):
@@ -723,7 +731,7 @@ class CodexInferenceRouteTests(unittest.TestCase):
                         self.run_review(during_run=no_report)
                     self.assertEqual(str(caught.exception), "codex engine failed: missing-report; provider diagnostics suppressed")
 
-        self.use_default_models()
+        self.use_retry_models()
         attempts = []
         def fail_retry(observed):
             attempts.append(observed["command"])
@@ -756,6 +764,139 @@ class CodexInferenceRouteTests(unittest.TestCase):
             self.run_review(during_run=respond)
         self.assertIn(marker, str(caught.exception))
 
+    def test_default_route_surfaces_stdout_json_error_when_stderr_has_warning(self):
+        self.args.codex_config = []
+        self.write_config()
+        stderr_warning = 'WARNING: proceeding, even though we could not create PATH aliases under "/tmp"\n'
+        stdout_jsonl = "\n".join([
+            json.dumps({"type": "thread.started", "thread_id": "t-1"}),
+            json.dumps({"type": "turn.failed", "error": {"message": "stream disconnected: upstream 502"}}),
+        ])
+
+        def fail_with_warning(observed):
+            return subprocess.CompletedProcess(observed["command"], 1, stdout_jsonl, stderr_warning)
+
+        with self.assertRaises(SystemExit) as caught:
+            self.run_review(during_run=fail_with_warning)
+        msg = str(caught.exception)
+        self.assertIn("WARNING: proceeding", msg)
+        self.assertIn("stream disconnected: upstream 502", msg)
+
+    def test_default_route_omits_raw_jsonl_events_when_no_diagnostic_error_emitted(self):
+        self.args.codex_config = []
+        self.args.stream_engine_output = False
+        self.write_config()
+        stdout_jsonl = "\n".join([
+            json.dumps({"type": "thread.started", "thread_id": "t-timeout"}),
+            json.dumps({
+                "type": "item.completed",
+                "item": {
+                    "type": "command_execution",
+                    "command": "cat private-notes.txt",
+                    "aggregated_output": "PRIVATE_TOOL_OUTPUT_SENTINEL",
+                },
+            }),
+            json.dumps({
+                "type": "item.completed",
+                "item": {"type": "agent_message", "text": "PARTIAL_REVIEW_TEXT_SENTINEL"},
+            }),
+            '{"type":"item.completed","item":{"text":"TRUNCATED_EVENT_SENTINEL',
+        ])
+
+        for label, stderr, stdout, expected in (
+            ("timeout_with_jsonl", "codex engine timed out after 30s\n", stdout_jsonl, "codex engine timed out after 30s"),
+            ("empty_stderr_with_jsonl", "", stdout_jsonl, "codex engine failed (1)"),
+            ("stderr_with_plain_stdout", "codex engine timed out after 30s\n", "PRIVATE_TOOL_OUTPUT_SENTINEL\n", "codex engine timed out after 30s"),
+        ):
+            with self.subTest(label=label):
+                def fail_run(observed, out=stdout, err=stderr):
+                    return subprocess.CompletedProcess(observed["command"], 124 if "timed out" in err else 1, out, err)
+
+                with self.assertRaises(SystemExit) as caught:
+                    self.run_review(during_run=fail_run)
+                msg = str(caught.exception)
+                self.assertIn(expected, msg)
+                for forbidden in (
+                    "PRIVATE_TOOL_OUTPUT_SENTINEL",
+                    "PARTIAL_REVIEW_TEXT_SENTINEL",
+                    "TRUNCATED_EVENT_SENTINEL",
+                    "thread.started",
+                    "stdout:",
+                ):
+                    self.assertNotIn(forbidden, msg)
+
+        def fail_plain_stdout_only(observed):
+            return subprocess.CompletedProcess(observed["command"], 2, "error: unexpected argument '--bogus'\n", "")
+
+        with self.assertRaises(SystemExit) as caught:
+            self.run_review(during_run=fail_plain_stdout_only)
+        self.assertIn("unexpected argument '--bogus'", str(caught.exception))
+
+    def test_default_route_reserves_display_space_for_stdout_error_behind_long_stderr(self):
+        self.args.codex_config = []
+        self.write_config()
+        stdout_jsonl = "\n".join([
+            json.dumps({"type": "thread.started", "thread_id": "t-long"}),
+            json.dumps({"type": "turn.failed", "error": {"message": "stream disconnected: upstream 502"}}),
+        ])
+
+        for label, long_stderr in (
+            ("long_ascii_warnings", "WARNING: startup noise line\n" * 200),
+            ("control_char_expansion", "WARNING: start\n" + ("\r" * 2000) + "\nWARNING: noisy progress"),
+        ):
+            with self.subTest(label=label):
+                def fail_long(observed, err=long_stderr):
+                    return subprocess.CompletedProcess(observed["command"], 1, stdout_jsonl, err)
+
+                with self.assertRaises(SystemExit) as caught:
+                    self.run_review(during_run=fail_long)
+                rendered = self.helper["display_escape"](str(caught.exception), 4000, multiline=True)
+                self.assertLessEqual(len(rendered), 4000)
+                self.assertIn("stdout: stream disconnected: upstream 502", rendered)
+                self.assertIn("...[truncated]", rendered)
+
+        def fail_timeout_after_long_warnings(observed):
+            err = ("WARNING: startup noise line\n" * 200) + "codex engine timed out after 30s\n"
+            return subprocess.CompletedProcess(observed["command"], 124, "", err)
+
+        with self.assertRaises(SystemExit) as caught:
+            self.run_review(during_run=fail_timeout_after_long_warnings)
+        rendered = self.helper["display_escape"](str(caught.exception), 4000, multiline=True)
+        self.assertLessEqual(len(rendered), 4000)
+        self.assertIn("codex engine timed out after 30s", rendered)
+
+        self.use_retry_models()
+        attempts = []
+
+        def fail_primary_and_fallback(observed):
+            attempts.append(observed["command"])
+            if len(attempts) == 1:
+                err = ("WARNING: primary startup noise\n" * 200) + f"The model {self.args.model} does not exist or you do not have access to it.\n"
+                out = json.dumps({"type": "error", "message": "primary structured error 403"})
+            else:
+                err = "WARNING: fallback startup noise\n" * 200
+                out = json.dumps({"type": "turn.failed", "error": {"message": "fallback structured error 503"}})
+            return subprocess.CompletedProcess(observed["command"], 1, out, err)
+
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            self.run_review(during_run=fail_primary_and_fallback)
+        self.assertEqual(len(attempts), 2)
+        rendered = self.helper["display_escape"](str(caught.exception), 4000, multiline=True)
+        self.assertLessEqual(len(rendered), 4000)
+        self.assertIn("primary structured error 403", rendered)
+        self.assertIn("fallback structured error 503", rendered)
+
+        secret = "SECRET-BOUNDARY-TOKEN-9999"
+        boundary_stderr = ("x" * 2500) + secret + ("y" * 2480)
+        detail = self.helper["codex_failure_detail"](
+            subprocess.CompletedProcess(["codex"], 1, "", boundary_stderr),
+            secret,
+            max_chars=2510,
+        )
+        self.assertNotIn("SECRET-BOUNDARY", detail)
+        self.assertNotIn("TOKEN-9999", detail)
+        self.assertIn("[REDACTED]", detail)
+
 
 @unittest.skipIf(os.name == "nt", "hostname route requires POSIX ownership checks")
 class CodexHostnameRouteTests(unittest.TestCase):
@@ -765,6 +906,7 @@ class CodexHostnameRouteTests(unittest.TestCase):
     available = CodexInferenceRouteTests.available
     assert_route_refused = CodexInferenceRouteTests.assert_route_refused
     use_default_models = CodexInferenceRouteTests.use_default_models
+    use_retry_models = CodexInferenceRouteTests.use_retry_models
 
     def configure(self):
         self.args.codex_config = []
@@ -956,7 +1098,7 @@ class CodexHostnameRouteTests(unittest.TestCase):
 
     def test_model_retry_keeps_one_frozen_endpoint_token_and_catalogue_and_records_usage(self):
         self.configure()
-        self.use_default_models()
+        self.use_retry_models()
         original_endpoint, original_token, original_catalogue = self.provider["base_url"], self.token, self.catalogue_bytes
         attempts = []
         self.args.review_usage = []
