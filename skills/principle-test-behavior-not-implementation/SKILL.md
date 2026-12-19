@@ -33,6 +33,7 @@ behavior at a maintainable boundary; skip duplicates and assertions that merely
 freeze implementation details. If the correct boundary is unavailable, report
 what remains unproven and use the strongest accessible check. Passing tests only
 support the behavior and boundary they actually exercise.
+If the repo's AGENTS.md or CLAUDE.md makes new test files opt-in, extend an existing test or check instead, or ask before creating a new test file.
 
 During review, make a test gap actionable by naming the important changed
 behavior that remains unproven and the failure the current check would miss.

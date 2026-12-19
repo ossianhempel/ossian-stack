@@ -235,6 +235,7 @@ actual diff. Otherwise implement the fix directly.
 
 Write the regression test **before the fix**, but only if there is a **correct
 seam** for it.
+If the repo's AGENTS.md or CLAUDE.md makes new test files opt-in, extend an existing test or check instead, or ask before creating a new test file.
 
 A correct seam is one where the test exercises the **real bug pattern** as it
 occurs at the call site. If the only available seam is too shallow (single-caller
