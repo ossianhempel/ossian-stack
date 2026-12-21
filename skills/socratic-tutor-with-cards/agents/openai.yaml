@@ -1,0 +1,3 @@
+interface:
+  display_name: "Socratic Tutor with Cards"
+  short_description: "Create TopOfClass flashcards from gaps in a lesson"

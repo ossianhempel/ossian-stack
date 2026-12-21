@@ -220,13 +220,13 @@
     "skill-creator": {
       "role": "both"
     },
+    "socratic-tutor-with-cards": {
+      "role": "both"
+    },
     "teach": {
       "role": "human"
     },
     "things": {
-      "role": "both"
-    },
-    "topofclass-tutor": {
       "role": "both"
     },
     "agentic-todo-cli": {
@@ -767,7 +767,7 @@
         "title": "TopOfClass",
         "skills": [
           {
-            "id": "topofclass-tutor",
+            "id": "socratic-tutor-with-cards",
             "phase": "reference"
           }
         ]
